@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SPINNER UCUP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:linear-gradient(135deg,#1e1b4b,#312e81);color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:14px 10px 40px;gap:12px}
+h1{font-size:1.6rem;letter-spacing:1px}
+.layout{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap;justify-content:center;width:100%;max-width:1100px}
+.left{display:flex;flex-direction:column;align-items:center;gap:10px}
+.right{display:flex;flex-direction:column;gap:10px;flex:1;min-width:280px;max-width:420px}
+.panel{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.panel h2{font-size:.9rem}
+textarea,input[type=text],select{width:100%;border-radius:8px;border:none;padding:8px 10px;font:inherit;font-size:.85rem;background:rgba(0,0,0,.3);color:#fff;outline:none}
+textarea{min-height:65px;resize:vertical}
+select option{background:#1e1b4b}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:85px}
+button{border:none;border-radius:8px;padding:9px 12px;font:inherit;font-size:.84rem;font-weight:700;cursor:pointer}
+button:disabled{opacity:.5}
+.btn-spin{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font-size:1.1rem;padding:12px}
+.btn-ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.2);font-size:.78rem;padding:6px 9px}
+.opt{display:flex;align-items:center;gap:6px;font-size:.8rem;cursor:pointer}
+.opt input{width:15px;height:15px;accent-color:#f59e0b}
+.slider-row,.color-row{display:flex;align-items:center;gap:8px;font-size:.8rem}
+.slider-row input[type=range]{flex:1;accent-color:#f59e0b}
+.slider-row .val{min-width:38px;text-align:right;font-weight:700;color:#facc15}
+input[type=color]{width:34px;height:25px;border:none;border-radius:6px;background:none;cursor:pointer}
+.wheel-wrap{position:relative;width:460px;height:460px;max-width:90vw;max-height:90vw}
+canvas{width:100%;height:100%;display:block}
+.pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);border-left:15px solid transparent;border-right:15px solid transparent;border-top:34px solid #facc15;filter:drop-shadow(0 3px 4px rgba(0,0,0,.6));z-index:5}
+.badge{background:rgba(250,204,21,.16);border:1px solid rgba(250,204,21,.45);color:#facc15;padding:5px 12px;border-radius:99px;font-weight:700;font-size:.8rem;text-align:center}
+.hint{font-size:.76rem;color:rgba(255,255,255,.65);text-align:center}
+.result-panel,.history-panel{width:100%;max-width:1100px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:12px 14px}
+.result-panel{display:none}
+.result-panel.show{display:block}
+.export-bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.result-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+.card{background:rgba(0,0,0,.28);border:2px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer}
+.card.active{border-color:#facc15;background:rgba(250,204,21,.12)}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-weight:700;color:#facc15;font-size:.8rem}
+.card-head button{background:rgba(255,255,255,.15);padding:2px 6px;font-size:.7rem;border-radius:5px}
+.members{display:flex;flex-wrap:wrap;gap:4px;min-height:20px}
+.chip{background:rgba(255,255,255,.15);border-radius:5px;padding:2px 8px;font-size:.78rem}
+.chip.empty{color:rgba(255,255,255,.4);background:none;font-style:italic}
+.job-list{display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto}
+.job-item{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.28);border:1.5px solid transparent;border-radius:7px;padding:6px 8px;font-size:.8rem;cursor:pointer}
+.job-item.active{border-color:#facc15;background:rgba(250,204,21,.12)}
+.job-item .jn{font-weight:700;min-width:75px}
+.job-item .jp{flex:1;color:#facc15;font-weight:600}
+.job-item .jp.none{color:rgba(255,255,255,.4);font-weight:400;font-style:italic}
+.job-item button{background:rgba(239,68,68,.65);padding:2px 6px;font-size:.7rem;border-radius:5px}
+.history-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.history-list{list-style:none;display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto}
+.history-list li{display:flex;justify-content:space-between;background:rgba(0,0,0,.25);border-radius:6px;padding:4px 9px;font-size:.8rem}
+.winner{font-weight:700;color:#facc15}
+.empty{color:rgba(255,255,255,.45);font-size:.82rem;text-align:center;padding:6px}
+.stats{margin-top:6px;border-top:1px solid rgba(255,255,255,.12);padding-top:6px;font-size:.78rem}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+.modal-overlay.show{display:flex}
+.modal{background:linear-gradient(160deg,#312e81,#1e1b4b);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:22px 18px;max-width:350px;width:100%;text-align:center}
+.modal .emoji{font-size:2.4rem;margin-bottom:4px}
+.modal h2{font-size:.92rem;color:rgba(255,255,255,.75);margin-bottom:8px}
+.winner-names{font-size:1.35rem;font-weight:800;color:#facc15;margin-bottom:6px}
+.modal-sub{font-size:.8rem;color:rgba(255,255,255,.7);margin-bottom:14px}
+.modal-actions{display:flex;gap:8px}
+.modal-actions button{flex:1;padding:10px;font-size:.84rem}
+.btn-close{background:rgba(255,255,255,.16);color:#fff}
+.btn-delete{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.desc{font-size:.75rem;color:rgba(255,255,255,.62)}
+@media(max-width:760px){.wheel-wrap{width:320px;height:320px}.layout{flex-direction:column;align-items:center}}
+</style>
+</head>
+<body>
+<h1>SPINNER UCUP</h1>
+<div class="layout">
+  <div class="left">
+    <div class="badge" id="badge">Mode: Spin Nama</div>
+    <div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel"></canvas></div>
+    <div class="hint" id="hint">Isi nama dulu ya…</div>
+  </div>
+  <div class="right">
+    <div class="panel">
+      <h2>⚙️ Mode</h2>
+      <select id="mode">
+        <option value="name">🎯 Spin Nama (1 / Multi)</option>
+        <option value="group">👥 Bagi Kelompok (Bertahap)</option>
+        <option value="job">💼 Bagi Jabatan (Bertahap)</option>
+      </select>
+      <textarea id="names" placeholder="Tulis nama, pisah pakai koma atau baris baru…"></textarea>
+      <div class="row">
+        <label class="opt"><input type="checkbox" id="snd" checked> Suara tick</label>
+        <button class="btn-ghost" id="resetNames" style="flex:0 0 auto">🔄 Kosongkan</button>
+      </div>
+    </div>
+    <div class="panel" id="optName">
+      <h2>🎯 Opsi Spin Nama</h2>
+      <label class="opt"><input type="checkbox" id="multi"> Multi pemenang</label>
+      <div class="slider-row" id="multiRow" style="display:none"><span>Jumlah:</span><input type="range" id="multiCount" min="2" max="5" value="2"><span class="val" id="multiVal">2</span></div>
+    </div>
+    <div class="panel" id="optGroup" style="display:none">
+      <h2>👥 Opsi Kelompok</h2>
+      <label class="opt"><input type="checkbox" id="groupSeq" checked> Satu per satu (spin tiap orang)</label>
+      <div class="slider-row"><span>Kelompok:</span><input type="range" id="groupCount" min="2" max="10" value="3"><span class="val" id="groupVal">3</span></div>
+      <button class="btn-ghost" id="resetAssign">↺ Reset Pembagian</button>
+    </div>
+    <div class="panel" id="optJob" style="display:none">
+      <h2>💼 Opsi Jabatan</h2>
+      <label class="opt"><input type="checkbox" id="jobSeq" checked> Satu per satu (spin tiap jabatan)</label>
+      <div class="row"><input type="text" id="newJob" placeholder="Tambah jabatan (misal: Ketua)"><button class="btn-ghost" id="addJob" style="flex:0 0 auto">+ Tambah</button></div>
+      <div class="job-list" id="jobList"></div>
+      <button class="btn-ghost" id="resetAssign2">↺ Reset Pembagian</button>
+    </div>
+    <div class="panel">
+      <h2>⏱️ Pengaturan Spin</h2>
+      <div class="slider-row"><span>Durasi:</span><input type="range" id="dur" min="2000" max="10000" step="500" value="4200"><span class="val" id="durVal">4.2s</span></div>
+      <div class="slider-row"><span>Putaran:</span><input type="range" id="turns" min="3" max="15" value="6"><span class="val" id="turnsVal">6x</span></div>
+      <div class="color-row"><span>Warna:</span><input type="color" id="c1" value="#ef4444"><input type="color" id="c2" value="#3b82f6"><button class="btn-ghost" id="randCol" style="flex:0 0 auto">🎨 Acak</button></div>
+      <button class="btn-spin" id="spinBtn">SPIN!</button>
+    </div>
+  </div>
+</div>
+
+<div class="result-panel" id="resultPanel">
+  <h2 id="resultTitle">📋 Hasil</h2>
+  <div class="export-bar">
+    <button class="btn-ghost" id="expPdf">📄 Simpan PDF</button>
+    <button class="btn-ghost" id="expPng">🖼️ Simpan PNG</button>
+    <button class="btn-ghost" id="copyTxt">📋 Copy Teks</button>
+    <button class="btn-ghost" id="shareBtn">📤 Share</button>
+  </div>
+  <div class="result-grid" id="resultContent"></div>
+</div>
+
+<div class="history-panel">
+  <div class="history-head">
+    <h2>📜 Riwayat Pemenang</h2>
+    <div style="display:flex;gap:6px">
+      <button class="btn-ghost" id="expHist">📤 Export</button>
+      <button class="btn-ghost" id="clrHist">Hapus</button>
+    </div>
+  </div>
+  <ul class="history-list" id="histList"></ul>
+  <div class="stats" id="stats" style="display:none"></div>
+</div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="emoji" id="mEmoji">🎉</div>
+    <h2 id="mTitle">Pemenangnya adalah…</h2>
+    <div class="winner-names" id="mNames"></div>
+    <div class="modal-sub" id="mSub"></div>
+    <div class="modal-actions">
+      <button class="btn-close" id="mClose">Tutup / Lanjut</button>
+      <button class="btn-delete" id="mDel">Hapus dari Daftar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('wheel'),ctx=canvas.getContext('2d'),W=500,DPR=Math.max(window.devicePixelRatio||1,2);
+canvas.width=W*DPR;canvas.height=W*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);
+
+let master=[],avail=[],rot=0,spinning=false,hist=[],lastTick=0,curWinners=[],audioCtx=null;
+let groups=[],activeG=0,jobMap={},activeJ=0,jobs=['Ketua','Wakil Ketua','Sekretaris','Bendahara'];
+
+function hsl(h,s,l){
+  h=((h%360)+360)%360;s/=100;l/=100;
+  const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2;
+  let r,g,b;
+  if(h<60)[r,g,b]=[c,x,0];else if(h<120)[r,g,b]=[x,c,0];else if(h<180)[r,g,b]=[0,c,x];
+  else if(h<240)[r,g,b]=[0,x,c];else if(h<300)[r,g,b]=[x,0,c];else[r,g,b]=[c,0,x];
+  const to=v=>Math.max(0,Math.min(255,Math.round((v+m)*255))).toString(16).padStart(2,'0');
+  return '#'+to(r)+to(g)+to(b);
+}
+function hueOf(hex){
+  const h=hex.replace('#',''),r=parseInt(h.slice(0,2),16)/255,g=parseInt(h.slice(2,4),16)/255,b=parseInt(h.slice(4,6),16)/255;
+  const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min;
+  return d?(max===r?((g-b)/d)%6:max===g?(b-r)/d+2:(r-g)/d+4)*60:0;
+}
+function palette(n){
+  if(!n)return[];
+  const base=hueOf($('c1').value),step=360/n,out=[];
+  for(let i=0;i<n;i++)out.push(hsl(base+i*step,68+(i%2)*18,46+(i%3)*7));
+  return out;
+}
+function tick(){
+  if(!$('snd').checked)return;
+  try{
+    if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type='square';o.frequency.value=900;
+    g.gain.setValueAtTime(.07,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.04);
+    o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.04);
+  }catch(e){}
+}
+function getNames(){return $('names').value.trim().split(/[,\n]+/).map(s=>s.trim()).filter(Boolean);}
+function wheelList(){return $('mode').value==='name'?master:avail;}
+
+function draw(){
+  const cx=W/2,cy=W/2,r=cx-16;
+  ctx.clearRect(0,0,W,W);
+  ctx.beginPath();ctx.arc(cx,cy,r+7,0,Math.PI*2);
+  ctx.fillStyle='#1e1b4b';ctx.fill();ctx.strokeStyle='#facc15';ctx.lineWidth=3;ctx.stroke();
+  const list=wheelList();
+  if(!list.length){
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#334155';ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('Isi nama dulu…',cx,cy);return;
+  }
+  const slice=Math.PI*2/list.length,pal=palette(list.length);
+  for(let i=0;i<list.length;i++){
+    const s=rot+i*slice,e=s+slice;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,s,e);ctx.closePath();
+    ctx.fillStyle=pal[i];ctx.fill();ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=1.5;ctx.stroke();
+    if(list.length<=50){
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(s+slice/2);
+      ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+      const fs=Math.max(8,Math.min(19,260/list.length));
+      ctx.font=`700 ${fs}px system-ui,sans-serif`;ctx.shadowColor='rgba(0,0,0,.75)';ctx.shadowBlur=3;
+      ctx.fillText(list[i],r-16,0);ctx.restore();
+    }
+  }
+  ctx.beginPath();ctx.arc(cx,cy,30,0,Math.PI*2);ctx.fillStyle='#1e1b4b';ctx.fill();
+  ctx.strokeStyle='#facc15';ctx.lineWidth=5;ctx.stroke();
+}
+function winnerAt(rotAngle,list){
+  const slice=Math.PI*2/list.length;
+  let rel=(-Math.PI/2-rotAngle)%(Math.PI*2);if(rel<0)rel+=Math.PI*2;
+  return {name:list[Math.floor(rel/slice)%list.length],index:Math.floor(rel/slice)%list.length};
+}
+function quota(i){const tot=master.length,G=groups.length,b=Math.floor(tot/G),rem=tot%G;return b+(i<rem?1:0);}
+
+function resetAll(){
+  master=getNames();avail=[...master];
+  const m=$('mode').value;
+  if(m==='group'){const G=+$('groupCount').value;groups=Array.from({length:G},()=>[]);activeG=0;renderGroups();}
+  else if(m==='job'){jobMap={};activeJ=0;renderJobs();renderJobRes();}
+  else $('resultPanel').classList.remove('show');
+  rot=0;draw();updateBadge();updateHint();
+}
+function renderGroups(){
+  $('resultPanel').classList.add('show');$('resultTitle').textContent='👥 Hasil Pembagian Kelompok';
+  $('resultContent').innerHTML=groups.map((g,i)=>{
+    const q=quota(i),act=i===activeG;
+    return `<div class="card ${act?'active':''}" data-g="${i}"><div class="card-head"><span>Kelompok ${i+1} (${g.length}/${q}) ${act?'🎯':''}</span><button data-rg="${i}">↺</button></div><div class="members">${g.length?g.map(n=>`<span class="chip">${n}</span>`).join(''):'<span class="chip empty">belum ada</span>'}</div></div>`;
+  }).join('');
+}
+function renderJobs(){
+  $('jobList').innerHTML=jobs.map((j,i)=>{
+    const p=jobMap[j],act=i===activeJ;
+    return `<div class="job-item ${act?'active':''}" data-j="${i}"><span class="jn">${act?'🎯 ':''}${j}</span><span class="jp ${p?'':'none'}">${p||'belum di-spin'}</span><button data-dj="${i}">✕</button></div>`;
+  }).join('');
+}
+function renderJobRes(){
+  if(!Object.keys(jobMap).length){$('resultPanel').classList.remove('show');return;}
+  $('resultPanel').classList.add('show');$('resultTitle').textContent='💼 Hasil Pembagian Jabatan';
+  $('resultContent').innerHTML=jobs.map((j,i)=>{
+    const p=jobMap[j],act=i===activeJ;
+    return `<div class="card ${act?'active':''}" data-jc="${i}"><div class="card-head"><span>${j} ${act?'🎯':''}</span></div><div class="members">${p?`<span class="chip">${p}</span>`:'<span class="chip empty">belum di-spin</span>'}</div></div>`;
+  }).join('');
+}
+function updateBadge(){
+  const m=$('mode').value;
+  if(m==='name')$('badge').textContent='Mode: Spin Nama';
+  else if(m==='group'){
+    if($('groupSeq').checked){const g=groups[activeG];$('badge').textContent=g?`Target: Kelompok ${activeG+1} (${g.length}/${quota(activeG)})`:'Semua kelompok selesai!';}
+    else $('badge').textContent=`Bagi ${groups.length} Kelompok (Sekaligus)`;
+  }else{
+    if($('jobSeq').checked){const j=jobs[activeJ];$('badge').textContent=j?`Target Jabatan: ${j}`:'Semua jabatan terisi!';}
+    else $('badge').textContent='Bagi Jabatan (Sekaligus)';
+  }
+}
+function updateHint(){const n=wheelList().length;$('hint').textContent=n===0?'Isi nama dulu ya…':n<2?'Minimal 2 nama di roda.':`${n} nama siap di-spin.`;}
+function renderHist(){
+  $('histList').innerHTML=hist.length?hist.map((n,i)=>`<li><span>#${i+1}</span><span class="winner">${n}</span></li>`).join(''):'<div class="empty">Belum ada pemenang…</div>';
+  if(!hist.length){$('stats').style.display='none';return;}
+  const c={};hist.forEach(n=>c[n]=(c[n]||0)+1);
+  const s=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $('stats').style.display='block';
+  $('stats').innerHTML='<b>📊 Statistik:</b> '+s.map(([n,v])=>`${n} (${v}x)`).join(', ');
+}
+function addHist(arr){arr.forEach(n=>hist.push(n));renderHist();}
+function showModal(arr,title,sub,emoji='🎉'){
+  curWinners=arr;$('mEmoji').textContent=emoji;$('mTitle').textContent=title;
+  $('mNames').textContent=arr.join(', ');$('mSub').textContent=sub||'';$('modal').classList.add('show');
+}
+$('mClose').onclick=()=>$('modal').classList.remove('show');
+$('modal').onclick=e=>{if(e.target===$('modal'))$('modal').classList.remove('show');};
+$('mDel').onclick=()=>{
+  const rem=getNames().filter(n=>!curWinners.includes(n));
+  $('names').value=rem.join(', ');$('modal').classList.remove('show');resetAll();
+};
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function animateSpin(dur,turns,done){
+  const sRot=rot,tRot=sRot+turns*Math.PI*2+Math.random()*Math.PI*2,t0=performance.now();
+  const ease=t=>1-Math.pow(1-t,3);lastTick=rot;
+  function frame(now){
+    const t=Math.min((now-t0)/dur,1);
+    rot=sRot+(tRot-sRot)*ease(t);draw();
+    const list=wheelList();
+    if(list.length&&Math.abs(rot-lastTick)>=(Math.PI*2/list.length)*0.15){tick();lastTick=rot;}
+    if(t<1)requestAnimationFrame(frame);else done();
+  }
+  requestAnimationFrame(frame);
+}
+function spin(){
+  if(spinning)return;
+  const mode=$('mode').value,list=wheelList();
+  if(!list.length){$('hint').textContent='Isi nama dulu ya…';return;}
+  const dur=+$('dur').value,turns=+$('turns').value;
+
+  if(mode==='name'){
+    if(list.length<2){$('hint').textContent='Minimal 2 nama.';return;}
+    const multi=$('multi').checked,mc=+$('multiCount').value;
+    if(multi&&list.length<mc){$('hint').textContent=`Butuh ${mc} nama.`;return;}
+    spinning=true;$('spinBtn').disabled=true;
+    animateSpin(dur,turns,()=>{
+      spinning=false;$('spinBtn').disabled=false;
+      let wins;
+      if(multi){const f=winnerAt(rot,list);wins=[];for(let i=0;i<mc;i++)wins.push(list[(f.index+i)%list.length]);}
+      else wins=[winnerAt(rot,list).name];
+      addHist(wins);showModal(wins,'Pemenangnya adalah…','');updateHint();
+    });return;
+  }
+  if(mode==='group'){
+    if(!$('groupSeq').checked){
+      spinning=true;$('spinBtn').disabled=true;
+      animateSpin(dur,turns,()=>{
+        spinning=false;$('spinBtn').disabled=false;
+        const G=groups.length,sh=shuffle(avail);
+        groups=Array.from({length:G},()=>[]);sh.forEach((n,i)=>groups[i%G].push(n));avail=[];
+        activeG=0;rot=0;draw();renderGroups();updateBadge();updateHint();addHist(sh);
+        showModal(['Selesai!'],'Kelompok Terbagi',`${sh.length} nama ke ${G} kelompok.`,'👥');
+      });return;
+    }
+    if(!groups[activeG]||groups[activeG].length>=quota(activeG)){
+      const nxt=groups.findIndex((g,i)=>g.length<quota(i));
+      if(nxt===-1){$('hint').textContent='Semua kelompok penuh!';return;}
+      activeG=nxt;updateBadge();
+    }
+    spinning=true;$('spinBtn').disabled=true;
+    animateSpin(dur,turns,()=>{
+      spinning=false;$('spinBtn').disabled=false;
+      const w=winnerAt(rot,avail);if(!w)return;
+      groups[activeG].push(w.name);avail=avail.filter(n=>n!==w.name);
+      const gNum=activeG+1,nxt=groups.findIndex((g,i)=>g.length<quota(i)),done=nxt===-1;
+      if(!done)activeG=nxt;
+      rot=0;draw();renderGroups();updateBadge();updateHint();addHist([w.name]);
+      showModal([w.name],`Masuk Kelompok ${gNum}!`,done?'Semua kelompok terisi! 🎉':`Berikutnya: Kelompok ${activeG+1}`,'👥');
+    });return;
+  }
+  if(mode==='job'){
+    if(!jobs.length){$('hint').textContent='Tambah jabatan dulu.';return;}
+    if(!$('jobSeq').checked){
+      spinning=true;$('spinBtn').disabled=true;
+      animateSpin(dur,turns,()=>{
+        spinning=false;$('spinBtn').disabled=false;
+        const sh=shuffle(avail);jobMap={};jobs.forEach((j,i)=>jobMap[j]=sh[i]||'-');avail=[];
+        activeJ=0;rot=0;draw();renderJobs();renderJobRes();updateBadge();updateHint();addHist(sh.slice(0,jobs.length));
+        showModal(['Selesai!'],'Jabatan Terisi',`${jobs.length} jabatan sudah dapat orang.`,'💼');
+      });return;
+    }
+    if(activeJ>=jobs.length||jobMap[jobs[activeJ]]){
+      const nxt=jobs.findIndex(j=>!jobMap[j]);
+      if(nxt===-1){$('hint').textContent='Semua jabatan terisi!';return;}
+      activeJ=nxt;updateBadge();
+    }
+    spinning=true;$('spinBtn').disabled=true;
+    animateSpin(dur,turns,()=>{
+      spinning=false;$('spinBtn').disabled=false;
+      const w=winnerAt(rot,avail);if(!w)return;
+      const job=jobs[activeJ];jobMap[job]=w.name;avail=avail.filter(n=>n!==w.name);
+      const nxt=jobs.findIndex(j=>!jobMap[j]),done=nxt===-1;if(!done)activeJ=nxt;
+      rot=0;draw();renderJobs();renderJobRes();updateBadge();updateHint();addHist([w.name]);
+      showModal([w.name],`Menjadi ${job}!`,done?'Semua jabatan terisi! 🎉':`Berikutnya: ${jobs[activeJ]}`,'💼');
+    });
+  }
+}
+
+function summaryText(){
+  const m=$('mode').value;
+  let s='SPINNER UCUP\n'+new Date().toLocaleString('id-ID')+'\n\n';
+  if(m==='group')groups.forEach((g,i)=>s+=`Kelompok ${i+1}:\n`+(g.length?g.map(x=>'  - '+x).join('\n'):'  (kosong)')+'\n\n');
+  else if(m==='job')jobs.forEach(j=>s+=`${j}: ${jobMap[j]||'(kosong)'}\n`);
+  else s+='Pemenang: '+(curWinners.join(', ')||'-')+'\n\n';
+  if(hist.length)s+='Riwayat:\n'+hist.map((n,i)=>`  ${i+1}. ${n}`).join('\n');
+  return s;
+}
+$('copyTxt').onclick=async()=>{try{await navigator.clipboard.writeText(summaryText());alert('✅ Teks di-copy!');}catch(e){alert('Gagal copy');}};
+$('shareBtn').onclick=async()=>{
+  const text=summaryText();
+  if(navigator.share){try{await navigator.share({title:'SPINNER UCUP',text});}catch(e){}}
+  else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+};
+$('expPdf').onclick=()=>{
+  const html=summaryText().replace(/\n/g,'<br>').replace(/ /g,'&nbsp;');
+  const w=window.open('','_blank');
+  w.document.write(`<html><head><title>SPINNER UCUP</title><style>body{font-family:sans-serif;padding:24px;line-height:1.6;color:#111}h1{color:#312e81}.box{border:1px solid #ddd;border-radius:12px;padding:16px;background:#fafafa}</style></head><body><h1>SPINNER UCUP</h1><div class="box">${html}</div><script>setTimeout(()=>window.print(),300)<\/script></body></html>`);
+  w.document.close();
+};
+$('expPng').onclick=()=>{
+  const lines=summaryText().split('\n'),sc=2,w=680,lh=28,pad=32,h=pad*2+lines.length*lh+50;
+  const c=document.createElement('canvas');c.width=w*sc;c.height=h*sc;
+  const x=c.getContext('2d');x.scale(sc,sc);
+  const gr=x.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#1e1b4b');gr.addColorStop(1,'#312e81');
+  x.fillStyle=gr;x.fillRect(0,0,w,h);
+  x.fillStyle='#facc15';x.font='bold 24px sans-serif';x.fillText('SPINNER UCUP',pad,pad+8);
+  x.fillStyle='#fff';x.font='15px sans-serif';let y=pad+48;
+  lines.forEach(l=>{x.fillText(l,pad,y);y+=lh;});
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spinner-ucup.png';a.click();},'image/png');
+};
+
+$('spinBtn').onclick=spin;
+$('names').oninput=()=>{master=getNames();if($('mode').value==='name'){avail=[...master];draw();updateHint();}else resetAll();};
+$('mode').onchange=()=>{
+  const m=$('mode').value;
+  $('optName').style.display=m==='name'?'flex':'none';
+  $('optGroup').style.display=m==='group'?'flex':'none';
+  $('optJob').style.display=m==='job'?'flex':'none';
+  resetAll();
+};
+$('groupCount').oninput=()=>{$('groupVal').textContent=$('groupCount').value;resetAll();};
+$('groupSeq').onchange=updateBadge;$('jobSeq').onchange=updateBadge;
+$('multi').onchange=()=>$('multiRow').style.display=$('multi').checked?'flex':'none';
+$('multiCount').oninput=()=>$('multiVal').textContent=$('multiCount').value;
+$('dur').oninput=()=>$('durVal').textContent=(+$('dur').value/1000).toFixed(1)+'s';
+$('turns').oninput=()=>$('turnsVal').textContent=$('turns').value+'x';
+$('c1').oninput=draw;$('c2').oninput=draw;
+$('randCol').onclick=()=>{const r=()=>'#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');$('c1').value=r();$('c2').value=r();draw();};
+$('resetNames').onclick=()=>{$('names').value='';resetAll();};
+$('resetAssign').onclick=resetAll;$('resetAssign2').onclick=resetAll;
+$('clrHist').onclick=()=>{hist=[];renderHist();};
+$('expHist').onclick=()=>{
+  if(!hist.length)return alert('Belum ada riwayat.');
+  const b=new Blob([hist.map((n,i)=>`${i+1}. ${n}`).join('\n')],{type:'text/plain'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='riwayat.txt';a.click();
+};
+$('addJob').onclick=()=>{const v=$('newJob').value.trim();if(!v||jobs.includes(v))return;jobs.push(v);$('newJob').value='';renderJobs();renderJobRes();};
+$('newJob').onkeydown=e=>{if(e.key==='Enter')$('addJob').click();};
+$('jobList').onclick=e=>{
+  const dj=e.target.closest('[data-dj]');
+  if(dj){const i=+dj.dataset.dj,j=jobs[i];if(jobMap[j]){const old=jobMap[j];delete jobMap[j];if(!avail.includes(old))avail.push(old);}jobs.splice(i,1);activeJ=Math.min(activeJ,Math.max(0,jobs.length-1));rot=0;draw();renderJobs();renderJobRes();updateBadge();updateHint();return;}
+  const ji=e.target.closest('[data-j]');if(!ji)return;
+  const i=+ji.dataset.j,j=jobs[i];
+  if(jobMap[j]){const old=jobMap[j];delete jobMap[j];if(!avail.includes(old))avail.push(old);}
+  activeJ=i;rot=0;draw();renderJobs();renderJobRes();updateBadge();updateHint();
+};
+$('resultContent').onclick=e=>{
+  const rg=e.target.closest('[data-rg]');
+  if(rg){const i=+rg.dataset.rg;groups[i].forEach(n=>{if(!avail.includes(n))avail.push(n);});groups[i]=[];activeG=i;rot=0;draw();renderGroups();updateBadge();updateHint();return;}
+  const gc=e.target.closest('[data-g]');
+  if(gc){activeG=+gc.dataset.g;renderGroups();updateBadge();return;}
+  const jc=e.target.closest('[data-jc]');
+  if(jc){const i=+jc.dataset.jc,j=jobs[i];if(jobMap[j]){const old=jobMap[j];delete jobMap[j];if(!avail.includes(old))avail.push(old);}activeJ=i;rot=0;draw();renderJobs();renderJobRes();updateBadge();updateHint();}
+};
+
+// INIT: nama kosong, judul SPINNER UCUP
+$('names').value='';
+resetAll();
+renderHist();
+</script>
+</body>
+</html>
